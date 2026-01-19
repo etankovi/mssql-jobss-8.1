@@ -133,9 +133,32 @@
                     <driver>h2</driver>
                     <security user-name="sa" password="sa"/>
                 </datasource>
+                <datasource jndi-name="java:jboss/datasources/mssqlDS" pool-name="mssqlDS" enabled="true" use-ccm="true">
+                    <connection-url>jdbc:sqlserver://MSSQL.CPF.NET:40102;databaseName=master;integratedSecurity=true;authenticationScheme=JavaKerberos;encrypt=false;</connection-url>
+                    <driver>mssql</driver>
+                    <pool>
+                        <min-pool-size>0</min-pool-size>
+                        <max-pool-size>5</max-pool-size>
+                        <prefill>false</prefill>
+                        <use-strict-min>false</use-strict-min>
+                        <allow-multiple-users>false</allow-multiple-users>
+                    </pool>
+                    <security>
+                        <authentication-context>ds-context</authentication-context>
+                        <elytron-enabled>true</elytron-enabled>
+                    </security>
+                    <validation>
+                        <valid-connection-checker class-name="org.jboss.jca.adapters.jdbc.extensions.mssql.MSSQLValidConnectionChecker"/>
+                        <exception-sorter class-name="org.jboss.jca.adapters.jdbc.extensions.mssql.MSSQLExceptionSorter"/>
+                    </validation>
+                </datasource>
                 <drivers>
                     <driver name="h2" module="com.h2database.h2">
                         <xa-datasource-class>org.h2.jdbcx.JdbcDataSource</xa-datasource-class>
+                    </driver>
+                    <driver name="mssql" module="com.microsoft.sqlserver">
+                        <driver-class>com.microsoft.sqlserver.jdbc.SQLServerDriver</driver-class>
+                        <xa-datasource-class>com.microsoft.sqlserver.jdbc.SQLServerXADataSource</xa-datasource-class>
                     </driver>
                 </drivers>
             </datasources>
@@ -220,6 +243,12 @@
             <log-system-exceptions value="true"/>
         </subsystem>
         <subsystem xmlns="urn:wildfly:elytron:18.0" final-providers="combined-providers" disallowed-providers="OracleUcrypto">
+            <authentication-client>
+                <authentication-configuration name="kerberos-conf" kerberos-security-factory="krbsf"/>
+                <authentication-context name="ds-context">
+                    <match-rule authentication-configuration="kerberos-conf"/>
+                </authentication-context>
+            </authentication-client>
             <providers>
                 <aggregate-providers name="combined-providers">
                     <providers name="elytron"/>
@@ -252,6 +281,9 @@
                     <groups-properties path="mgmt-groups.properties" relative-to="jboss.server.config.dir"/>
                 </properties-realm>
             </security-realms>
+            <credential-security-factories>
+                <kerberos-security-factory name="krbsf" principal="MSSQLSvc/CPF.NET@CPF.NET" path="/etc/mssqlsvc.keytab" server="false" obtain-kerberos-ticket="true" request-lifetime="-1" debug="false"/>
+            </credential-security-factories>
             <mappers>
                 <simple-permission-mapper name="default-permission-mapper" mapping-mode="first">
                     <permission-mapping>
@@ -515,4 +547,9 @@
             <remote-destination host="${jboss.mail.server.host:localhost}" port="${jboss.mail.server.port:25}"/>
         </outbound-socket-binding>
     </socket-binding-group>
+    <deployments>
+        <deployment name="jboss-webapp-8.0.war" runtime-name="jboss-webapp-8.0.war">
+            <content sha1="bfb4eb945032ecdeea7aa5351a39e8a68ea80797"/>
+        </deployment>
+    </deployments>
 </server>
